@@ -62,12 +62,14 @@ const player = {
 // Level data (loaded dynamically per level)
 let obstacles = [];
 let hazards = [];
+let switches = [];
 let mapFragments = [];
 let hiddenArtifacts = [];
 
 function loadLevel(levelNum) {
   gameState.level = levelNum;
   hazards = [];
+  switches = [];
 
   if (levelNum === 1) {
     gameState.totalArtifacts = 2;
@@ -152,9 +154,21 @@ function loadLevel(levelNum) {
       { x: 50, y: GAME_CONFIG.groundY - 170, width: 110, height: 22 },
       { x: 310, y: GAME_CONFIG.groundY - 140, width: 110, height: 22 },
       { x: 460, y: GAME_CONFIG.groundY - 120, width: 70, height: 120 }, // Tall obsidian pillar
+      { x: 530, y: GAME_CONFIG.groundY - 60, width: 14, height: 60, isGate: true, gateId: "vault-gate" }, // Secret gate
       { x: 590, y: GAME_CONFIG.groundY - 190, width: 120, height: 22 },
       { x: 760, y: GAME_CONFIG.groundY - 110, width: 150, height: 22 },
       { x: 790, y: GAME_CONFIG.groundY - 220, width: 130, height: 22 },
+    ];
+    switches = [
+      {
+        id: "vault-switch",
+        targetGateId: "vault-gate",
+        x: 348,
+        y: GAME_CONFIG.groundY - 154,
+        width: 28,
+        height: 14,
+        activated: false,
+      },
     ];
     hazards = [
       { x: 250, y: GAME_CONFIG.groundY - 16, width: 60, height: 16 },
@@ -491,7 +505,17 @@ function update(dt) {
     }
   }
 
-  // 4. Collect Map Fragments
+  // 4. Interactive Switches (activate on touch)
+  for (const sw of switches) {
+    if (!sw.activated && rectsOverlap(player, sw)) {
+      sw.activated = true;
+      obstacles = obstacles.filter((obs) => obs.gateId !== sw.targetGateId);
+      spawnCollectionEffect(sw.x + sw.width / 2, sw.y, "#6ee7b7", "Gate Opened!");
+      showDiscovery("Switch activated! Secret artifact path opened!");
+    }
+  }
+
+  // 5. Collect Map Fragments
   for (const frag of mapFragments) {
     if (!frag.collected && rectsOverlap(player, frag)) {
       frag.collected = true;
@@ -566,8 +590,29 @@ function drawHazards() {
   }
 }
 
+function drawSwitches() {
+  for (const sw of switches) {
+    ctx.fillStyle = sw.activated ? "#6ee7b7" : "#f4c95d";
+    const h = sw.activated ? 6 : sw.height;
+    const y = sw.activated ? sw.y + (sw.height - 6) : sw.y;
+    ctx.fillRect(sw.x, y, sw.width, h);
+
+    ctx.strokeStyle = "#1f2e26";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(sw.x, y, sw.width, h);
+  }
+}
+
 function drawObstacles() {
   for (const obs of obstacles) {
+    if (obs.isGate) {
+      ctx.fillStyle = "#7f1d1d";
+      ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+      ctx.strokeStyle = "#f87171";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(obs.x, obs.y, obs.width, obs.height);
+      continue;
+    }
     ctx.fillStyle = "#48594e";
     ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
 
@@ -867,6 +912,7 @@ function render() {
   if (gameState.screen === "playing" || gameState.screen === "gameover" || gameState.screen === "victory") {
     drawClueMarkers();
     drawObstacles();
+    drawSwitches();
     drawHazards();
     drawEnvironmentalSymbols();
     drawHiddenArtifacts();

@@ -5,7 +5,10 @@
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 const titleScreen = document.getElementById("titleScreen");
-const startButton = document.getElementById("startButton");
+const level1Btn = document.getElementById("level1Btn");
+const level2Btn = document.getElementById("level2Btn");
+const restartBtn = document.getElementById("restartBtn");
+const menuBtn = document.getElementById("menuBtn");
 const hudArtifacts = document.getElementById("hud-artifacts");
 const hudScore = document.getElementById("hud-score");
 const hudTimer = document.getElementById("hud-timer");
@@ -367,12 +370,28 @@ function resetLevel() {
   updateHUD();
 }
 
-// Start Game Button
-startButton.addEventListener("click", () => {
+function startLevel(levelNum) {
+  gameState.level = levelNum;
   gameState.screen = "playing";
   titleScreen.classList.add("hidden");
   resetLevel();
+}
+
+function goToMainMenu() {
+  gameState.screen = "title";
+  titleScreen.classList.remove("hidden");
+}
+
+// Navigation Buttons
+level1Btn.addEventListener("click", () => startLevel(1));
+level2Btn.addEventListener("click", () => startLevel(2));
+restartBtn.addEventListener("click", () => {
+  if (gameState.screen !== "title") {
+    gameState.screen = "playing";
+    resetLevel();
+  }
 });
+menuBtn.addEventListener("click", goToMainMenu);
 
 // Keyboard Controls
 window.addEventListener("keydown", (e) => {
@@ -388,9 +407,12 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyF" && gameState.screen === "playing" && !gameState.showMapModal) {
     useResource();
   }
-  if (e.code === "KeyR" && (gameState.screen === "playing" || gameState.screen === "gameover")) {
+  if (e.code === "KeyR" && (gameState.screen === "playing" || gameState.screen === "gameover" || gameState.screen === "victory")) {
     gameState.screen = "playing";
     resetLevel();
+  }
+  if (e.code === "Escape" && gameState.screen !== "title") {
+    goToMainMenu();
   }
   if ((e.code === "KeyN" || e.code === "Enter") && gameState.screen === "victory" && gameState.level2Unlocked) {
     gameState.level = 2;

@@ -21,17 +21,24 @@
       <canvas id="gameCanvas" width="960" height="540"></canvas>
 
       <div id="titleScreen" class="title-screen">
-        <div class="title-badge">PHASE 4 • MAIN SCREEN</div>
+        <div class="title-badge">ARTIFACT HUNTING ADVENTURE</div>
         <h1 class="game-title">RELIC SEEKER</h1>
         <p class="game-subtitle">Explore the ancient temple. Recover the lost artifacts. Escape alive.</p>
-        <button id="startButton" class="start-btn" type="button">Start Game</button>
+        <div class="menu-buttons">
+          <button id="level1Btn" class="start-btn" type="button">Play Level 1</button>
+          <button id="level2Btn" class="start-btn secondary-btn" type="button">Play Level 2</button>
+        </div>
       </div>
     </div>
 
     <footer class="controls-hint">
       <span>Move: <strong>A / D</strong> or <strong>← / →</strong></span>
       <span>Jump: <strong>W / Space / ↑</strong></span>
-      <span>Restart: <strong>R</strong></span>
+      <span>Map: <strong>M</strong> • Flare: <strong>F</strong></span>
+      <div class="nav-actions">
+        <button id="restartBtn" class="nav-btn" type="button">Restart [R]</button>
+        <button id="menuBtn" class="nav-btn" type="button">Main Menu [Esc]</button>
+      </div>
     </footer>
   </main>
 

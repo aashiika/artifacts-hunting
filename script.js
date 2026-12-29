@@ -393,7 +393,16 @@ function update(dt) {
       );
 
       if (gameState.artifactsCollected === gameState.totalArtifacts) {
-        showDiscovery("All Artifacts Collected! Level Complete!");
+        const timeBonus = Math.floor(gameState.timeRemaining) * 20;
+        gameState.score += timeBonus;
+        updateHUD();
+        spawnCollectionEffect(
+          player.x + player.width / 2,
+          player.y,
+          "#6ee7b7",
+          `Time Bonus +${timeBonus}`
+        );
+        showDiscovery(`All Artifacts Collected! Time Bonus: +${timeBonus} pts!`);
       } else {
         showDiscovery(`Collected: ${art.name}!`);
       }

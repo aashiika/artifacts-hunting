@@ -14,7 +14,16 @@
       <div class="hud-item">Health: <span id="hud-health">3</span></div>
     </header>
 
-    <canvas id="gameCanvas" width="960" height="540"></canvas>
+    <div class="canvas-container">
+      <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+      <div id="titleScreen" class="title-screen">
+        <div class="title-badge">PHASE 4 • MAIN SCREEN</div>
+        <h1 class="game-title">RELIC SEEKER</h1>
+        <p class="game-subtitle">Explore the ancient temple. Recover the lost artifacts. Escape alive.</p>
+        <button id="startButton" class="start-btn" type="button">Start Game</button>
+      </div>
+    </div>
 
     <footer class="controls-hint">
       <span>Move: <strong>A / D</strong> or <strong>← / →</strong></span>

@@ -40,15 +40,88 @@ body {
   font-weight: 600;
 }
 
-#gameCanvas {
-  display: block;
+.canvas-container {
+  position: relative;
   width: 960px;
   max-width: 100%;
+}
+
+#gameCanvas {
+  display: block;
+  width: 100%;
   height: auto;
   background-color: #13221b;
   border: 2px solid #486b57;
   border-radius: 8px;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+}
+
+.title-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  background: radial-gradient(circle at center, rgba(19, 34, 27, 0.86) 0%, rgba(9, 16, 13, 0.94) 100%);
+  border-radius: 8px;
+  backdrop-filter: blur(3px);
+  transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+
+.title-screen.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.title-badge {
+  font-size: 0.75rem;
+  letter-spacing: 0.16em;
+  color: #8eb89e;
+  margin-bottom: 10px;
+}
+
+.game-title {
+  font-size: clamp(2.2rem, 5vw, 3.5rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #f4c95d;
+  text-shadow: 0 4px 18px rgba(244, 201, 93, 0.25);
+  margin-bottom: 10px;
+}
+
+.game-subtitle {
+  max-width: 460px;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: #c6d8cd;
+  margin-bottom: 28px;
+}
+
+.start-btn {
+  padding: 14px 36px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #0e1914;
+  background: linear-gradient(180deg, #f8d675 0%, #dfa837 100%);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(223, 168, 55, 0.35);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.start-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(223, 168, 55, 0.45);
+}
+
+.start-btn:active {
+  transform: translateY(0);
 }
 
 .controls-hint {

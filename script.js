@@ -1,9 +1,11 @@
 // ==========================================
-// Relic Seeker — Phase 3: Canvas & Game Setup
+// Relic Seeker — Phase 4: Main Game Screen
 // ==========================================
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
+const titleScreen = document.getElementById("titleScreen");
+const startButton = document.getElementById("startButton");
 
 const GAME_CONFIG = {
   width: canvas.width,
@@ -13,6 +15,7 @@ const GAME_CONFIG = {
 };
 
 const gameState = {
+  screen: "title", // "title" | "playing"
   level: 1,
   artifactsCollected: 0,
   totalArtifacts: 1,
@@ -24,6 +27,12 @@ const gameState = {
   },
   lastTime: 0,
 };
+
+// Start Game Button
+startButton.addEventListener("click", () => {
+  gameState.screen = "playing";
+  titleScreen.classList.add("hidden");
+});
 
 // Input Handling
 window.addEventListener("keydown", (e) => {
@@ -44,12 +53,12 @@ window.addEventListener("keyup", (e) => {
 
 // Update game logic (delta-time ready)
 function update(dt) {
-  // Phase 4+ will update player physics, obstacles, and artifacts here
+  if (gameState.screen !== "playing") return;
+  // Phase 5+ will update player physics, obstacles, and artifacts here
 }
 
 // Render game frame
 function render() {
-  // Clear canvas
   ctx.clearRect(0, 0, GAME_CONFIG.width, GAME_CONFIG.height);
 
   // Sky / Temple backdrop gradient
@@ -67,15 +76,17 @@ function render() {
   ctx.fillStyle = "#4f7a5a";
   ctx.fillRect(0, GAME_CONFIG.groundY, GAME_CONFIG.width, 6);
 
-  // Phase 3 ready banner
-  ctx.fillStyle = "#f4c95d";
-  ctx.font = "600 22px system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("Relic Seeker — Canvas & Game Loop Ready", GAME_CONFIG.width / 2, GAME_CONFIG.height / 2 - 12);
+  // Active gameplay placeholder
+  if (gameState.screen === "playing") {
+    ctx.fillStyle = "#f4c95d";
+    ctx.font = "600 22px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("Level 1: The Sunken Courtyard", GAME_CONFIG.width / 2, GAME_CONFIG.height / 2 - 12);
 
-  ctx.fillStyle = "#b7cbbd";
-  ctx.font = "15px system-ui, sans-serif";
-  ctx.fillText("Ready for Phase 4: Player, Platforms & Artifacts", GAME_CONFIG.width / 2, GAME_CONFIG.height / 2 + 18);
+    ctx.fillStyle = "#b7cbbd";
+    ctx.font = "15px system-ui, sans-serif";
+    ctx.fillText("Game started! Ready for Phase 5: Player & Level Objects", GAME_CONFIG.width / 2, GAME_CONFIG.height / 2 + 18);
+  }
 }
 
 // Main Game Loop
@@ -89,5 +100,4 @@ function gameLoop(timestamp) {
   requestAnimationFrame(gameLoop);
 }
 
-// Start the loop
 requestAnimationFrame(gameLoop);

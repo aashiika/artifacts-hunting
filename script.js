@@ -1,5 +1,5 @@
 // ==========================================
-// Relic Seeker — Phase 5: Player Character
+// Relic Seeker — Phase 6: Player Collision
 // ==========================================
 
 const canvas = document.getElementById("gameCanvas");
@@ -12,6 +12,7 @@ const GAME_CONFIG = {
   height: canvas.height,
   gravity: 1600, // px/s^2
   groundY: canvas.height - 60,
+  ceilingY: 0,
 };
 
 const gameState = {
@@ -40,6 +41,23 @@ const player = {
   onGround: true,
   facing: 1, // 1 = right, -1 = left
 };
+
+// Solid stone platforms & temple obstacles
+const obstacles = [
+  { x: 220, y: GAME_CONFIG.groundY - 70, width: 120, height: 22 },
+  { x: 400, y: GAME_CONFIG.groundY - 140, width: 140, height: 22 },
+  { x: 610, y: GAME_CONFIG.groundY - 90, width: 110, height: 90 }, // Solid stone pillar
+  { x: 770, y: GAME_CONFIG.groundY - 160, width: 130, height: 22 },
+];
+
+function rectsOverlap(a, b) {
+  return (
+    a.x < b.x + b.width &&
+    a.x + a.width > b.x &&
+    a.y < b.y + b.height &&
+    a.y + a.height > b.y
+  );
+}
 
 function resetPlayer() {
   player.x = 80;
@@ -81,7 +99,6 @@ window.addEventListener("keyup", (e) => {
 function update(dt) {
   if (gameState.screen !== "playing") return;
 
-  // Clamp dt to avoid large jumps when tabbing back
   const safeDt = Math.min(dt, 0.05);
 
   // Horizontal movement
@@ -104,21 +121,72 @@ function update(dt) {
   // Apply gravity
   player.vy += GAME_CONFIG.gravity * safeDt;
 
-  // Update position
+  // 1. Move horizontally & resolve X collisions
   player.x += player.vx * safeDt;
-  player.y += player.vy * safeDt;
 
-  // Keep player within canvas bounds
+  // Playable horizontal boundaries
   if (player.x < 0) player.x = 0;
   if (player.x + player.width > GAME_CONFIG.width) {
     player.x = GAME_CONFIG.width - player.width;
   }
 
-  // Ground collision
+  for (const obs of obstacles) {
+    if (rectsOverlap(player, obs)) {
+      if (player.vx > 0) {
+        player.x = obs.x - player.width;
+      } else if (player.vx < 0) {
+        player.x = obs.x + obs.width;
+      }
+    }
+  }
+
+  // 2. Move vertically & resolve Y collisions
+  player.y += player.vy * safeDt;
+  player.onGround = false;
+
+  // Playable ceiling boundary
+  if (player.y < GAME_CONFIG.ceilingY) {
+    player.y = GAME_CONFIG.ceilingY;
+    player.vy = 0;
+  }
+
+  // Ground boundary
   if (player.y + player.height >= GAME_CONFIG.groundY) {
     player.y = GAME_CONFIG.groundY - player.height;
     player.vy = 0;
     player.onGround = true;
+  }
+
+  for (const obs of obstacles) {
+    if (rectsOverlap(player, obs)) {
+      if (player.vy > 0) {
+        // Landing on top of obstacle
+        player.y = obs.y - player.height;
+        player.vy = 0;
+        player.onGround = true;
+      } else if (player.vy < 0) {
+        // Hitting underside of obstacle
+        player.y = obs.y + obs.height;
+        player.vy = 0;
+      }
+    }
+  }
+}
+
+function drawObstacles() {
+  for (const obs of obstacles) {
+    // Stone block
+    ctx.fillStyle = "#48594e";
+    ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+
+    // Mossy top edge
+    ctx.fillStyle = "#5f8c6a";
+    ctx.fillRect(obs.x, obs.y, obs.width, 5);
+
+    // Subtle stone border
+    ctx.strokeStyle = "#2b3830";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(obs.x, obs.y, obs.width, obs.height);
   }
 }
 
@@ -168,6 +236,7 @@ function render() {
   ctx.fillRect(0, GAME_CONFIG.groundY, GAME_CONFIG.width, 6);
 
   if (gameState.screen === "playing") {
+    drawObstacles();
     drawPlayer();
   }
 }

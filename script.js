@@ -880,20 +880,29 @@ function drawPlayer() {
 function drawVictoryScreen() {
   if (gameState.screen !== "victory") return;
 
-  ctx.fillStyle = "rgba(10, 18, 14, 0.88)";
+  ctx.fillStyle = "rgba(10, 18, 14, 0.9)";
   ctx.fillRect(0, 0, GAME_CONFIG.width, GAME_CONFIG.height);
 
   ctx.fillStyle = "#6ee7b7";
   ctx.font = "800 38px system-ui, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText(`LEVEL ${gameState.level} COMPLETE!`, GAME_CONFIG.width / 2, GAME_CONFIG.height / 2 - 36);
+  const title = gameState.level === 2 ? "GAME VICTORY!" : `LEVEL ${gameState.level} COMPLETE!`;
+  ctx.fillText(title, GAME_CONFIG.width / 2, GAME_CONFIG.height / 2 - 48);
 
   ctx.fillStyle = "#e6dfd3";
   ctx.font = "600 18px system-ui, sans-serif";
   ctx.fillText(
-    `Score: ${gameState.score}  •  Artifacts: ${gameState.artifactsCollected} / ${gameState.totalArtifacts}`,
+    `Final Score: ${gameState.score}  •  Artifacts: ${gameState.artifactsCollected} / ${gameState.totalArtifacts}`,
     GAME_CONFIG.width / 2,
-    GAME_CONFIG.height / 2 + 6
+    GAME_CONFIG.height / 2 - 4
+  );
+
+  ctx.fillStyle = "#b7cbbd";
+  ctx.font = "500 14px system-ui, sans-serif";
+  ctx.fillText(
+    `Time Left: ${formatTime(gameState.timeRemaining)}  •  Flares Left: ${gameState.resources} / ${gameState.maxResources}`,
+    GAME_CONFIG.width / 2,
+    GAME_CONFIG.height / 2 + 24
   );
 
   ctx.fillStyle = "#f4c95d";
@@ -901,38 +910,39 @@ function drawVictoryScreen() {
   const nextText = gameState.level === 1
     ? "Level 2 Unlocked: The Obsidian Vault"
     : "All Temple Artifacts Recovered! You Win!";
-  ctx.fillText(nextText, GAME_CONFIG.width / 2, GAME_CONFIG.height / 2 + 42);
+  ctx.fillText(nextText, GAME_CONFIG.width / 2, GAME_CONFIG.height / 2 + 58);
 
   ctx.fillStyle = "#9cb3a5";
   ctx.font = "600 14px system-ui, sans-serif";
   const promptText = gameState.level === 1
     ? "Press [N] or [Enter] to Continue"
     : "Press [R] to Play Again";
-  ctx.fillText(promptText, GAME_CONFIG.width / 2, GAME_CONFIG.height / 2 + 74);
+  ctx.fillText(promptText, GAME_CONFIG.width / 2, GAME_CONFIG.height / 2 + 88);
 }
 
 function drawGameOverScreen() {
   if (gameState.screen !== "gameover") return;
 
-  ctx.fillStyle = "rgba(10, 14, 12, 0.86)";
+  ctx.fillStyle = "rgba(10, 14, 12, 0.9)";
   ctx.fillRect(0, 0, GAME_CONFIG.width, GAME_CONFIG.height);
 
   ctx.fillStyle = "#f87171";
-  ctx.font = "800 40px system-ui, sans-serif";
+  ctx.font = "800 38px system-ui, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("TIME'S UP!", GAME_CONFIG.width / 2, GAME_CONFIG.height / 2 - 24);
+  const loseTitle = gameState.timeRemaining <= 0 ? "TIME'S UP!" : "GAME OVER!";
+  ctx.fillText(loseTitle, GAME_CONFIG.width / 2, GAME_CONFIG.height / 2 - 32);
 
   ctx.fillStyle = "#e6dfd3";
   ctx.font = "600 18px system-ui, sans-serif";
   ctx.fillText(
     `Final Score: ${gameState.score}  •  Artifacts: ${gameState.artifactsCollected} / ${gameState.totalArtifacts}`,
     GAME_CONFIG.width / 2,
-    GAME_CONFIG.height / 2 + 16
+    GAME_CONFIG.height / 2 + 10
   );
 
   ctx.fillStyle = "#f4c95d";
   ctx.font = "600 15px system-ui, sans-serif";
-  ctx.fillText("Press [R] to Retry", GAME_CONFIG.width / 2, GAME_CONFIG.height / 2 + 54);
+  ctx.fillText("Press [R] to Retry", GAME_CONFIG.width / 2, GAME_CONFIG.height / 2 + 50);
 }
 
 function drawDarknessOverlay() {

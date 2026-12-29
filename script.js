@@ -32,6 +32,7 @@ const gameState = {
   elapsed: 0,
   timeRemaining: 60,
   showMapModal: false,
+  hasOpenedMap: false,
   artifactSiteRevealed: false,
   discoveryMessage: "",
   discoveryTimer: 0,
@@ -207,6 +208,7 @@ function resetLevel() {
   gameState.elapsed = 0;
   gameState.timeRemaining = GAME_CONFIG.levelTimeLimit;
   gameState.showMapModal = false;
+  gameState.hasOpenedMap = false;
   gameState.artifactSiteRevealed = false;
   gameState.discoveryMessage = "";
   gameState.discoveryTimer = 0;
@@ -239,6 +241,7 @@ window.addEventListener("keydown", (e) => {
   }
   if (e.code === "KeyM" && gameState.screen === "playing") {
     gameState.showMapModal = !gameState.showMapModal;
+    if (gameState.showMapModal) gameState.hasOpenedMap = true;
   }
   if (e.code === "KeyR" && (gameState.screen === "playing" || gameState.screen === "gameover")) {
     gameState.screen = "playing";
@@ -548,6 +551,30 @@ function drawFragmentTray() {
   ctx.textBaseline = "alphabetic";
 }
 
+function drawGuidedTip() {
+  if (gameState.level !== 1 || gameState.showMapModal) return;
+
+  let tip = "Tip: Move with A/D or Arrows, Jump with W/Space. Collect all 3 Map Fragments!";
+  if (gameState.artifactsCollected === gameState.totalArtifacts) {
+    tip = "Great job! You mastered map interpretation and artifact collection!";
+  } else if (gameState.artifactSiteRevealed) {
+    tip = "Tip: All clues decoded! Touch the glowing Sunstone Relic on the far right!";
+  } else if (gameState.fragmentsCollected > 0 && !gameState.hasOpenedMap) {
+    tip = "Tip: Press [M] to interpret your collected map clues!";
+  }
+
+  ctx.fillStyle = "rgba(15, 25, 20, 0.78)";
+  ctx.fillRect(GAME_CONFIG.width / 2 - 300, GAME_CONFIG.groundY + 14, 600, 32);
+  ctx.strokeStyle = "#355243";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(GAME_CONFIG.width / 2 - 300, GAME_CONFIG.groundY + 14, 600, 32);
+
+  ctx.fillStyle = "#c6d8cd";
+  ctx.font = "500 13px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(tip, GAME_CONFIG.width / 2, GAME_CONFIG.groundY + 34);
+}
+
 function drawDiscoveryBanner() {
   if (!gameState.discoveryMessage) return;
 
@@ -674,6 +701,7 @@ function render() {
     drawPlayer();
     drawEffects();
     drawFragmentTray();
+    drawGuidedTip();
     drawDiscoveryBanner();
     drawMapInterpretationModal();
     drawGameOverScreen();

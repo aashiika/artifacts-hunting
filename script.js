@@ -7,6 +7,9 @@ const ctx = canvas.getContext("2d");
 const titleScreen = document.getElementById("titleScreen");
 const startButton = document.getElementById("startButton");
 const hudArtifacts = document.getElementById("hud-artifacts");
+const hudScore = document.getElementById("hud-score");
+const hudTimer = document.getElementById("hud-timer");
+const hudLevel = document.getElementById("hud-level");
 
 const GAME_CONFIG = {
   width: canvas.width,
@@ -23,6 +26,7 @@ const gameState = {
   totalFragments: 3,
   artifactsCollected: 0,
   totalArtifacts: 2,
+  score: 0,
   health: 3,
   elapsed: 0,
   showMapModal: false,
@@ -159,8 +163,17 @@ function spawnCollectionEffect(x, y, color, label) {
   });
 }
 
+function formatTime(seconds) {
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
 function updateHUD() {
+  hudLevel.textContent = `${gameState.level} — The Sunken Courtyard`;
   hudArtifacts.textContent = `${gameState.artifactsCollected} / ${gameState.totalArtifacts}`;
+  hudScore.textContent = gameState.score;
+  hudTimer.textContent = formatTime(gameState.elapsed);
 }
 
 function rectsOverlap(a, b) {
@@ -187,6 +200,8 @@ function resetLevel() {
 
   gameState.fragmentsCollected = 0;
   gameState.artifactsCollected = 0;
+  gameState.score = 0;
+  gameState.elapsed = 0;
   gameState.showMapModal = false;
   gameState.artifactSiteRevealed = false;
   gameState.discoveryMessage = "";
@@ -268,6 +283,8 @@ function update(dt) {
 
   if (gameState.showMapModal) return;
 
+  updateHUD();
+
   // Horizontal movement
   player.vx = 0;
   if (gameState.keys.left) {
@@ -335,7 +352,9 @@ function update(dt) {
     if (!frag.collected && rectsOverlap(player, frag)) {
       frag.collected = true;
       gameState.fragmentsCollected += 1;
-      spawnCollectionEffect(frag.x + frag.width / 2, frag.y + frag.height / 2, frag.color, frag.symbol);
+      gameState.score += 100;
+      updateHUD();
+      spawnCollectionEffect(frag.x + frag.width / 2, frag.y + frag.height / 2, frag.color, "+100");
 
       if (gameState.fragmentsCollected === gameState.totalFragments) {
         gameState.artifactSiteRevealed = true;
@@ -350,8 +369,14 @@ function update(dt) {
     if (art.revealed && !art.discovered && rectsOverlap(player, art)) {
       art.discovered = true;
       gameState.artifactsCollected += 1;
+      gameState.score += art.type === "primary" ? 1000 : 500;
       updateHUD();
-      spawnCollectionEffect(art.x + art.width / 2, art.y + art.height / 2, art.color, "+1 Artifact");
+      spawnCollectionEffect(
+        art.x + art.width / 2,
+        art.y + art.height / 2,
+        art.color,
+        art.type === "primary" ? "+1000" : "+500"
+      );
 
       if (gameState.artifactsCollected === gameState.totalArtifacts) {
         showDiscovery("All Artifacts Collected! Level Complete!");

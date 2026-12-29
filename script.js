@@ -34,6 +34,7 @@ const gameState = {
   health: 3,
   resources: 3,
   maxResources: 3,
+  flareTimer: 0,
   elapsed: 0,
   timeRemaining: 60,
   showMapModal: false,
@@ -331,8 +332,9 @@ function useResource() {
     return;
   }
   gameState.resources -= 1;
+  gameState.flareTimer = 8.0; // Illuminates Level 2 for 8 seconds
   updateHUD();
-  spawnCollectionEffect(player.x + player.width / 2, player.y + player.height / 2, "#fbbf24", "Flare!");
+  spawnCollectionEffect(player.x + player.width / 2, player.y + player.height / 2, "#fbbf24", "Flare! (8s)");
 }
 
 function resetLevel() {
@@ -356,6 +358,7 @@ function resetLevel() {
   gameState.showMapModal = false;
   gameState.hasOpenedMap = false;
   gameState.artifactSiteRevealed = false;
+  gameState.flareTimer = 0;
   gameState.discoveryMessage = "";
   gameState.discoveryTimer = 0;
   particles.length = 0;
@@ -416,6 +419,10 @@ function update(dt) {
     if (gameState.discoveryTimer <= 0) {
       gameState.discoveryMessage = "";
     }
+  }
+
+  if (gameState.flareTimer > 0) {
+    gameState.flareTimer = Math.max(0, gameState.flareTimer - safeDt);
   }
 
   // Update particles
@@ -886,11 +893,17 @@ function drawVictoryScreen() {
 
   ctx.fillStyle = "#f4c95d";
   ctx.font = "700 16px system-ui, sans-serif";
-  ctx.fillText("Level 2 Unlocked: The Obsidian Vault", GAME_CONFIG.width / 2, GAME_CONFIG.height / 2 + 42);
+  const nextText = gameState.level === 1
+    ? "Level 2 Unlocked: The Obsidian Vault"
+    : "All Temple Artifacts Recovered! You Win!";
+  ctx.fillText(nextText, GAME_CONFIG.width / 2, GAME_CONFIG.height / 2 + 42);
 
   ctx.fillStyle = "#9cb3a5";
   ctx.font = "600 14px system-ui, sans-serif";
-  ctx.fillText("Press [N] or [Enter] to Continue", GAME_CONFIG.width / 2, GAME_CONFIG.height / 2 + 74);
+  const promptText = gameState.level === 1
+    ? "Press [N] or [Enter] to Continue"
+    : "Press [R] to Play Again";
+  ctx.fillText(promptText, GAME_CONFIG.width / 2, GAME_CONFIG.height / 2 + 74);
 }
 
 function drawGameOverScreen() {
@@ -915,6 +928,14 @@ function drawGameOverScreen() {
   ctx.fillStyle = "#f4c95d";
   ctx.font = "600 15px system-ui, sans-serif";
   ctx.fillText("Press [R] to Retry", GAME_CONFIG.width / 2, GAME_CONFIG.height / 2 + 54);
+}
+
+function drawDarknessOverlay() {
+  if (gameState.level !== 2 || gameState.flareTimer > 0 || gameState.screen !== "playing") return;
+
+  // Dim the Obsidian Vault unless a Flare is active
+  ctx.fillStyle = "rgba(6, 10, 8, 0.45)";
+  ctx.fillRect(0, 0, GAME_CONFIG.width, GAME_CONFIG.height);
 }
 
 // Render game frame
@@ -942,6 +963,7 @@ function render() {
     drawHiddenArtifacts();
     drawMapFragments();
     drawPlayer();
+    drawDarknessOverlay();
     drawEffects();
     drawFragmentTray();
     drawGuidedTip();

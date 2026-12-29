@@ -17,10 +17,11 @@ const GAME_CONFIG = {
   gravity: 1600, // px/s^2
   groundY: canvas.height - 60,
   ceilingY: 0,
+  levelTimeLimit: 60, // seconds
 };
 
 const gameState = {
-  screen: "title", // "title" | "playing"
+  screen: "title", // "title" | "playing" | "gameover"
   level: 1,
   fragmentsCollected: 0,
   totalFragments: 3,
@@ -29,6 +30,7 @@ const gameState = {
   score: 0,
   health: 3,
   elapsed: 0,
+  timeRemaining: 60,
   showMapModal: false,
   artifactSiteRevealed: false,
   discoveryMessage: "",
@@ -173,7 +175,8 @@ function updateHUD() {
   hudLevel.textContent = `${gameState.level} — The Sunken Courtyard`;
   hudArtifacts.textContent = `${gameState.artifactsCollected} / ${gameState.totalArtifacts}`;
   hudScore.textContent = gameState.score;
-  hudTimer.textContent = formatTime(gameState.elapsed);
+  hudTimer.textContent = formatTime(gameState.timeRemaining);
+  hudTimer.style.color = gameState.timeRemaining <= 10 ? "#f87171" : "#f4c95d";
 }
 
 function rectsOverlap(a, b) {
@@ -202,6 +205,7 @@ function resetLevel() {
   gameState.artifactsCollected = 0;
   gameState.score = 0;
   gameState.elapsed = 0;
+  gameState.timeRemaining = GAME_CONFIG.levelTimeLimit;
   gameState.showMapModal = false;
   gameState.artifactSiteRevealed = false;
   gameState.discoveryMessage = "";
@@ -236,7 +240,8 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyM" && gameState.screen === "playing") {
     gameState.showMapModal = !gameState.showMapModal;
   }
-  if (e.code === "KeyR" && gameState.screen === "playing") {
+  if (e.code === "KeyR" && (gameState.screen === "playing" || gameState.screen === "gameover")) {
+    gameState.screen = "playing";
     resetLevel();
   }
 });
@@ -282,6 +287,15 @@ function update(dt) {
   }
 
   if (gameState.showMapModal) return;
+
+  // Countdown timer
+  gameState.timeRemaining -= safeDt;
+  if (gameState.timeRemaining <= 0) {
+    gameState.timeRemaining = 0;
+    gameState.screen = "gameover";
+    updateHUD();
+    return;
+  }
 
   updateHUD();
 
@@ -602,6 +616,30 @@ function drawPlayer() {
   ctx.fillRect(eyeX, y + 11, 3, 3);
 }
 
+function drawGameOverScreen() {
+  if (gameState.screen !== "gameover") return;
+
+  ctx.fillStyle = "rgba(10, 14, 12, 0.86)";
+  ctx.fillRect(0, 0, GAME_CONFIG.width, GAME_CONFIG.height);
+
+  ctx.fillStyle = "#f87171";
+  ctx.font = "800 40px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("TIME'S UP!", GAME_CONFIG.width / 2, GAME_CONFIG.height / 2 - 24);
+
+  ctx.fillStyle = "#e6dfd3";
+  ctx.font = "600 18px system-ui, sans-serif";
+  ctx.fillText(
+    `Final Score: ${gameState.score}  •  Artifacts: ${gameState.artifactsCollected} / ${gameState.totalArtifacts}`,
+    GAME_CONFIG.width / 2,
+    GAME_CONFIG.height / 2 + 16
+  );
+
+  ctx.fillStyle = "#f4c95d";
+  ctx.font = "600 15px system-ui, sans-serif";
+  ctx.fillText("Press [R] to Retry", GAME_CONFIG.width / 2, GAME_CONFIG.height / 2 + 54);
+}
+
 // Render game frame
 function render() {
   ctx.clearRect(0, 0, GAME_CONFIG.width, GAME_CONFIG.height);
@@ -618,7 +656,7 @@ function render() {
   ctx.fillStyle = "#4f7a5a";
   ctx.fillRect(0, GAME_CONFIG.groundY, GAME_CONFIG.width, 6);
 
-  if (gameState.screen === "playing") {
+  if (gameState.screen === "playing" || gameState.screen === "gameover") {
     drawClueMarkers();
     drawObstacles();
     drawEnvironmentalSymbols();
@@ -629,6 +667,7 @@ function render() {
     drawFragmentTray();
     drawDiscoveryBanner();
     drawMapInterpretationModal();
+    drawGameOverScreen();
   }
 }
 

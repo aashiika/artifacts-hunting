@@ -10,6 +10,7 @@ const hudArtifacts = document.getElementById("hud-artifacts");
 const hudScore = document.getElementById("hud-score");
 const hudTimer = document.getElementById("hud-timer");
 const hudLevel = document.getElementById("hud-level");
+const hudHealth = document.getElementById("hud-health");
 
 const GAME_CONFIG = {
   width: canvas.width,
@@ -58,84 +59,188 @@ const player = {
   facing: 1,
 };
 
-// Solid stone platforms & temple obstacles
-const obstacles = [
-  { x: 220, y: GAME_CONFIG.groundY - 70, width: 120, height: 22 },
-  { x: 400, y: GAME_CONFIG.groundY - 140, width: 140, height: 22 },
-  { x: 610, y: GAME_CONFIG.groundY - 90, width: 110, height: 90 },
-  { x: 770, y: GAME_CONFIG.groundY - 160, width: 130, height: 22 },
-];
+// Level data (loaded dynamically per level)
+let obstacles = [];
+let hazards = [];
+let mapFragments = [];
+let hiddenArtifacts = [];
 
-// Collectible Map Fragments
-const mapFragments = [
-  {
-    id: "sun",
-    name: "Sun Fragment",
-    symbol: "☀",
-    color: "#f4c95d",
-    clue: "Sunstone rests beyond the first mossy ledge.",
-    envMarker: { x: 280, y: GAME_CONFIG.groundY - 56 },
-    x: 266,
-    y: GAME_CONFIG.groundY - 112,
-    width: 28,
-    height: 28,
-    collected: false,
-  },
-  {
-    id: "compass",
-    name: "Compass Fragment",
-    symbol: "✦",
-    color: "#6ee7b7",
-    clue: "True North points to the high central archway.",
-    envMarker: { x: 470, y: GAME_CONFIG.groundY - 126 },
-    x: 456,
-    y: GAME_CONFIG.groundY - 182,
-    width: 28,
-    height: 28,
-    collected: false,
-  },
-  {
-    id: "rune",
-    name: "Vault Rune",
-    symbol: "◈",
-    color: "#7dd3fc",
-    clue: "The final seal lies past the East Pillar.",
-    envMarker: { x: 665, y: GAME_CONFIG.groundY - 45 },
-    x: 820,
-    y: GAME_CONFIG.groundY - 202,
-    width: 28,
-    height: 28,
-    collected: false,
-  },
-];
+function loadLevel(levelNum) {
+  gameState.level = levelNum;
+  hazards = [];
 
-// Hidden & Revealed Artifacts
-const hiddenArtifacts = [
-  {
-    id: "sunstone-relic",
-    name: "Sunstone Relic",
-    type: "primary",
-    color: "#f4c95d",
-    x: 874,
-    y: GAME_CONFIG.groundY - 46,
-    width: 36,
-    height: 46,
-    revealed: false,
-    discovered: false,
-  },
-  {
-    id: "jade-idol",
-    name: "Jade Idol",
-    type: "bonus",
-    color: "#34d399",
-    x: 560,
-    y: GAME_CONFIG.groundY - 38,
-    width: 30,
-    height: 38,
-    revealed: true,
-    discovered: false,
-  },
-];
+  if (levelNum === 1) {
+    gameState.totalArtifacts = 2;
+    obstacles = [
+      { x: 220, y: GAME_CONFIG.groundY - 70, width: 120, height: 22 },
+      { x: 400, y: GAME_CONFIG.groundY - 140, width: 140, height: 22 },
+      { x: 610, y: GAME_CONFIG.groundY - 90, width: 110, height: 90 },
+      { x: 770, y: GAME_CONFIG.groundY - 160, width: 130, height: 22 },
+    ];
+    mapFragments = [
+      {
+        id: "sun",
+        name: "Sun Fragment",
+        symbol: "☀",
+        color: "#f4c95d",
+        clue: "Sunstone rests beyond the first mossy ledge.",
+        envMarker: { x: 280, y: GAME_CONFIG.groundY - 56 },
+        x: 266,
+        y: GAME_CONFIG.groundY - 112,
+        width: 28,
+        height: 28,
+        collected: false,
+      },
+      {
+        id: "compass",
+        name: "Compass Fragment",
+        symbol: "✦",
+        color: "#6ee7b7",
+        clue: "True North points to the high central archway.",
+        envMarker: { x: 470, y: GAME_CONFIG.groundY - 126 },
+        x: 456,
+        y: GAME_CONFIG.groundY - 182,
+        width: 28,
+        height: 28,
+        collected: false,
+      },
+      {
+        id: "rune",
+        name: "Vault Rune",
+        symbol: "◈",
+        color: "#7dd3fc",
+        clue: "The final seal lies past the East Pillar.",
+        envMarker: { x: 665, y: GAME_CONFIG.groundY - 45 },
+        x: 820,
+        y: GAME_CONFIG.groundY - 202,
+        width: 28,
+        height: 28,
+        collected: false,
+      },
+    ];
+    hiddenArtifacts = [
+      {
+        id: "sunstone-relic",
+        name: "Sunstone Relic",
+        type: "primary",
+        color: "#f4c95d",
+        x: 874,
+        y: GAME_CONFIG.groundY - 46,
+        width: 36,
+        height: 46,
+        revealed: false,
+        discovered: false,
+      },
+      {
+        id: "jade-idol",
+        name: "Jade Idol",
+        type: "bonus",
+        color: "#34d399",
+        x: 560,
+        y: GAME_CONFIG.groundY - 38,
+        width: 30,
+        height: 38,
+        revealed: true,
+        discovered: false,
+      },
+    ];
+  } else {
+    // Level 2: The Obsidian Vault (more challenging platforms, hazards & 3 artifact locations)
+    gameState.totalArtifacts = 3;
+    obstacles = [
+      { x: 140, y: GAME_CONFIG.groundY - 80, width: 100, height: 22 },
+      { x: 50, y: GAME_CONFIG.groundY - 170, width: 110, height: 22 },
+      { x: 310, y: GAME_CONFIG.groundY - 140, width: 110, height: 22 },
+      { x: 460, y: GAME_CONFIG.groundY - 120, width: 70, height: 120 }, // Tall obsidian pillar
+      { x: 590, y: GAME_CONFIG.groundY - 190, width: 120, height: 22 },
+      { x: 760, y: GAME_CONFIG.groundY - 110, width: 150, height: 22 },
+      { x: 790, y: GAME_CONFIG.groundY - 220, width: 130, height: 22 },
+    ];
+    hazards = [
+      { x: 250, y: GAME_CONFIG.groundY - 16, width: 60, height: 16 },
+      { x: 640, y: GAME_CONFIG.groundY - 16, width: 80, height: 16 },
+    ];
+    mapFragments = [
+      {
+        id: "ember",
+        name: "Ember Shard",
+        symbol: "▲",
+        color: "#fb923c",
+        clue: "Climb the western ledges above the spikes.",
+        envMarker: { x: 105, y: GAME_CONFIG.groundY - 156 },
+        x: 175,
+        y: GAME_CONFIG.groundY - 122,
+        width: 28,
+        height: 28,
+        collected: false,
+      },
+      {
+        id: "obsidian",
+        name: "Obsidian Seal",
+        symbol: "❖",
+        color: "#c084fc",
+        clue: "Cross the central pillar to reach the upper bridge.",
+        envMarker: { x: 495, y: GAME_CONFIG.groundY - 60 },
+        x: 635,
+        y: GAME_CONFIG.groundY - 232,
+        width: 28,
+        height: 28,
+        collected: false,
+      },
+      {
+        id: "key",
+        name: "Vault Key",
+        symbol: "⚿",
+        color: "#f4c95d",
+        clue: "The Heart of Obsidian awaits on the highest eastern altar.",
+        envMarker: { x: 835, y: GAME_CONFIG.groundY - 96 },
+        x: 820,
+        y: GAME_CONFIG.groundY - 152,
+        width: 28,
+        height: 28,
+        collected: false,
+      },
+    ];
+    hiddenArtifacts = [
+      {
+        id: "heart-of-obsidian",
+        name: "Heart of Obsidian",
+        type: "primary",
+        color: "#f43f5e",
+        x: 840,
+        y: GAME_CONFIG.groundY - 266,
+        width: 36,
+        height: 46,
+        revealed: false,
+        discovered: false,
+      },
+      {
+        id: "obsidian-idol",
+        name: "Obsidian Idol",
+        type: "bonus",
+        color: "#c084fc",
+        x: 85,
+        y: GAME_CONFIG.groundY - 208,
+        width: 30,
+        height: 38,
+        revealed: true,
+        discovered: false,
+      },
+      {
+        id: "ember-crown",
+        name: "Ember Crown",
+        type: "bonus",
+        color: "#fb923c",
+        x: 545,
+        y: GAME_CONFIG.groundY - 38,
+        width: 30,
+        height: 38,
+        revealed: true,
+        discovered: false,
+      },
+    ];
+  }
+}
 
 // Visual feedback particles & floating text
 const particles = [];
@@ -178,6 +283,7 @@ function updateHUD() {
   hudLevel.textContent = `${gameState.level} — ${levelName}`;
   hudArtifacts.textContent = `${gameState.artifactsCollected} / ${gameState.totalArtifacts}`;
   hudScore.textContent = gameState.score;
+  hudHealth.textContent = gameState.health;
   hudTimer.textContent = formatTime(gameState.timeRemaining);
   hudTimer.style.color = gameState.timeRemaining <= 10 ? "#f87171" : "#f4c95d";
 }
@@ -197,6 +303,7 @@ function showDiscovery(text) {
 }
 
 function resetLevel() {
+  loadLevel(gameState.level);
   player.x = 80;
   player.y = GAME_CONFIG.groundY - player.height;
   player.vx = 0;
@@ -206,7 +313,10 @@ function resetLevel() {
 
   gameState.fragmentsCollected = 0;
   gameState.artifactsCollected = 0;
-  gameState.score = 0;
+  if (gameState.level === 1) {
+    gameState.score = 0;
+    gameState.health = 3;
+  }
   gameState.elapsed = 0;
   gameState.timeRemaining = GAME_CONFIG.levelTimeLimit;
   gameState.showMapModal = false;
@@ -217,13 +327,6 @@ function resetLevel() {
   particles.length = 0;
   floatingTexts.length = 0;
 
-  for (const frag of mapFragments) {
-    frag.collected = false;
-  }
-  for (const art of hiddenArtifacts) {
-    art.discovered = false;
-    art.revealed = art.type === "bonus";
-  }
   updateHUD();
 }
 
@@ -371,7 +474,24 @@ function update(dt) {
     }
   }
 
-  // 3. Collect Map Fragments
+  // 3. Hazard collisions (Level 2 spikes)
+  for (const haz of hazards) {
+    if (rectsOverlap(player, haz)) {
+      gameState.health -= 1;
+      updateHUD();
+      if (gameState.health <= 0) {
+        gameState.screen = "gameover";
+        return;
+      }
+      player.x = 80;
+      player.y = GAME_CONFIG.groundY - player.height;
+      player.vx = 0;
+      player.vy = 0;
+      showDiscovery("Ouch! Watch out for obsidian spikes!");
+    }
+  }
+
+  // 4. Collect Map Fragments
   for (const frag of mapFragments) {
     if (!frag.collected && rectsOverlap(player, frag)) {
       frag.collected = true;
@@ -428,6 +548,22 @@ function drawClueMarkers() {
   ctx.fillText("➜", 180, GAME_CONFIG.groundY - 18);
   ctx.fillText("⬈", 365, GAME_CONFIG.groundY - 95);
   ctx.fillText("⬈", 745, GAME_CONFIG.groundY - 115);
+}
+
+function drawHazards() {
+  for (const haz of hazards) {
+    ctx.fillStyle = "#ef4444";
+    const spikeCount = Math.floor(haz.width / 12);
+    for (let i = 0; i < spikeCount; i++) {
+      const sx = haz.x + i * 12;
+      ctx.beginPath();
+      ctx.moveTo(sx, haz.y + haz.height);
+      ctx.lineTo(sx + 6, haz.y);
+      ctx.lineTo(sx + 12, haz.y + haz.height);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
 }
 
 function drawObstacles() {
@@ -731,6 +867,7 @@ function render() {
   if (gameState.screen === "playing" || gameState.screen === "gameover" || gameState.screen === "victory") {
     drawClueMarkers();
     drawObstacles();
+    drawHazards();
     drawEnvironmentalSymbols();
     drawHiddenArtifacts();
     drawMapFragments();

@@ -1,5 +1,5 @@
 // ==========================================
-// Relic Seeker — Phase 8: Map Interpretation
+// Relic Seeker — Phase 9: Artifact Placement
 // ==========================================
 
 const canvas = document.getElementById("gameCanvas");
@@ -25,6 +25,8 @@ const gameState = {
   elapsed: 0,
   showMapModal: false,
   artifactSiteRevealed: false,
+  discoveryMessage: "",
+  discoveryTimer: 0,
   keys: {
     left: false,
     right: false,
@@ -97,13 +99,31 @@ const mapFragments = [
   },
 ];
 
-// Identified Artifact Location (revealed once all 3 fragments are interpreted)
-const artifactLocation = {
-  x: 870,
-  y: GAME_CONFIG.groundY - 52,
-  width: 44,
-  height: 52,
-};
+// Hidden & Revealed Artifacts in the environment
+const hiddenArtifacts = [
+  {
+    id: "sunstone-relic",
+    name: "Sunstone Relic",
+    type: "primary",
+    x: 874,
+    y: GAME_CONFIG.groundY - 46,
+    width: 36,
+    height: 46,
+    revealed: false, // Revealed once all 3 map fragments are collected
+    discovered: false,
+  },
+  {
+    id: "jade-idol",
+    name: "Jade Idol",
+    type: "bonus",
+    x: 560,
+    y: GAME_CONFIG.groundY - 38,
+    width: 30,
+    height: 38,
+    revealed: true, // Hidden in plain sight near the pillar base
+    discovered: false,
+  },
+];
 
 function updateHUD() {
   hudArtifacts.textContent = `${gameState.artifactsCollected} / ${gameState.totalArtifacts}`;
@@ -118,6 +138,11 @@ function rectsOverlap(a, b) {
   );
 }
 
+function showDiscovery(text) {
+  gameState.discoveryMessage = text;
+  gameState.discoveryTimer = 3.0;
+}
+
 function resetLevel() {
   player.x = 80;
   player.y = GAME_CONFIG.groundY - player.height;
@@ -129,8 +154,15 @@ function resetLevel() {
   gameState.artifactsCollected = 0;
   gameState.showMapModal = false;
   gameState.artifactSiteRevealed = false;
+  gameState.discoveryMessage = "";
+  gameState.discoveryTimer = 0;
+
   for (const frag of mapFragments) {
     frag.collected = false;
+  }
+  for (const art of hiddenArtifacts) {
+    art.discovered = false;
+    art.revealed = art.type === "bonus";
   }
   updateHUD();
 }
@@ -172,7 +204,13 @@ function update(dt) {
   const safeDt = Math.min(dt, 0.05);
   gameState.elapsed += safeDt;
 
-  // Pause movement while reading the map interpretation panel
+  if (gameState.discoveryTimer > 0) {
+    gameState.discoveryTimer -= safeDt;
+    if (gameState.discoveryTimer <= 0) {
+      gameState.discoveryMessage = "";
+    }
+  }
+
   if (gameState.showMapModal) return;
 
   // Horizontal movement
@@ -246,13 +284,22 @@ function update(dt) {
 
       if (gameState.artifactsCollected === gameState.totalArtifacts) {
         gameState.artifactSiteRevealed = true;
+        hiddenArtifacts[0].revealed = true;
+        showDiscovery("All clues found! The Sunstone Relic is revealed!");
       }
+    }
+  }
+
+  // 4. Discover Hidden Artifacts
+  for (const art of hiddenArtifacts) {
+    if (art.revealed && !art.discovered && rectsOverlap(player, art)) {
+      art.discovered = true;
+      showDiscovery(`Discovered: ${art.name}!`);
     }
   }
 }
 
 function drawClueMarkers() {
-  // Subtle carved stone arrows
   ctx.fillStyle = "rgba(244, 201, 93, 0.25)";
   ctx.font = "600 16px system-ui, sans-serif";
   ctx.textAlign = "center";
@@ -276,7 +323,6 @@ function drawObstacles() {
 }
 
 function drawEnvironmentalSymbols() {
-  // Carved symbols on temple stone that light up when their matching fragment is found
   for (const frag of mapFragments) {
     const { x, y } = frag.envMarker;
     ctx.fillStyle = frag.collected ? frag.color : "rgba(255, 255, 255, 0.14)";
@@ -288,24 +334,40 @@ function drawEnvironmentalSymbols() {
   ctx.textBaseline = "alphabetic";
 }
 
-function drawArtifactLocation() {
-  if (!gameState.artifactSiteRevealed) return;
+function drawHiddenArtifacts() {
+  for (const art of hiddenArtifacts) {
+    if (!art.revealed || art.discovered) continue;
 
-  const pulse = 0.4 + Math.sin(gameState.elapsed * 4) * 0.25;
-  const { x, y, width, height } = artifactLocation;
+    const pulse = 0.45 + Math.sin(gameState.elapsed * 4) * 0.25;
+    const { x, y, width, height, type } = art;
 
-  // Glowing excavation / altar beacon
-  ctx.fillStyle = `rgba(244, 201, 93, ${pulse * 0.35})`;
-  ctx.fillRect(x - 6, y - 6, width + 12, height + 12);
+    // Aura
+    ctx.fillStyle = type === "primary"
+      ? `rgba(244, 201, 93, ${pulse * 0.4})`
+      : `rgba(110, 231, 183, ${pulse * 0.35})`;
+    ctx.beginPath();
+    ctx.arc(x + width / 2, y + height / 2, 26, 0, Math.PI * 2);
+    ctx.fill();
 
-  ctx.strokeStyle = "#f4c95d";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(x, y, width, height);
+    // Stone pedestal
+    ctx.fillStyle = "#5a685e";
+    ctx.fillRect(x + 2, y + height - 10, width - 4, 10);
 
-  ctx.fillStyle = "#f4c95d";
-  ctx.font = "700 11px system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("ARTIFACT SITE", x + width / 2, y - 12);
+    if (type === "primary") {
+      // Sunstone Relic (golden chalice/crown)
+      ctx.fillStyle = "#f4c95d";
+      ctx.fillRect(x + 8, y + 10, width - 16, height - 20);
+      ctx.fillRect(x + 4, y + 6, width - 8, 8);
+      ctx.fillStyle = "#fff3c4";
+      ctx.fillRect(x + width / 2 - 3, y + 12, 6, 6);
+    } else {
+      // Jade Idol (emerald statue)
+      ctx.fillStyle = "#34d399";
+      ctx.fillRect(x + 6, y + 8, width - 12, height - 18);
+      ctx.fillStyle = "#a7f3d0";
+      ctx.fillRect(x + 10, y + 12, width - 20, 6);
+    }
+  }
 }
 
 function drawMapFragments() {
@@ -359,6 +421,21 @@ function drawFragmentTray() {
   ctx.textAlign = "left";
   ctx.fillText("[M] Interpret", 150, 34);
   ctx.textBaseline = "alphabetic";
+}
+
+function drawDiscoveryBanner() {
+  if (!gameState.discoveryMessage) return;
+
+  ctx.fillStyle = "rgba(15, 25, 20, 0.88)";
+  ctx.fillRect(GAME_CONFIG.width / 2 - 200, 16, 400, 36);
+  ctx.strokeStyle = "#f4c95d";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(GAME_CONFIG.width / 2 - 200, 16, 400, 36);
+
+  ctx.fillStyle = "#f4c95d";
+  ctx.font = "600 14px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(gameState.discoveryMessage, GAME_CONFIG.width / 2, 39);
 }
 
 function drawMapInterpretationModal() {
@@ -443,10 +520,11 @@ function render() {
     drawClueMarkers();
     drawObstacles();
     drawEnvironmentalSymbols();
-    drawArtifactLocation();
+    drawHiddenArtifacts();
     drawMapFragments();
     drawPlayer();
     drawFragmentTray();
+    drawDiscoveryBanner();
     drawMapInterpretationModal();
   }
 }

@@ -578,17 +578,22 @@ function update(dt) {
       );
 
       if (art.type === "primary") {
-        const timeBonus = Math.floor(gameState.timeRemaining) * 20;
-        gameState.score += timeBonus;
-        gameState.level2Unlocked = true;
-        gameState.screen = "victory";
-        updateHUD();
-        spawnCollectionEffect(
-          player.x + player.width / 2,
-          player.y,
-          "#6ee7b7",
-          `Time Bonus +${timeBonus}`
-        );
+        if (gameState.level === 2 && gameState.artifactsCollected < gameState.totalArtifacts) {
+          showDiscovery(`Heart of Obsidian found! Collect all ${gameState.totalArtifacts} artifacts to win!`);
+        } else {
+          const timeBonus = Math.floor(gameState.timeRemaining) * 20;
+          const resourceBonus = gameState.resources * 150;
+          gameState.score += timeBonus + resourceBonus;
+          if (gameState.level === 1) gameState.level2Unlocked = true;
+          gameState.screen = "victory";
+          updateHUD();
+          spawnCollectionEffect(
+            player.x + player.width / 2,
+            player.y,
+            "#6ee7b7",
+            `+${timeBonus + resourceBonus} Bonus`
+          );
+        }
       } else {
         showDiscovery(`Collected: ${art.name}!`);
       }

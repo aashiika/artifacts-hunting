@@ -21,8 +21,9 @@ const GAME_CONFIG = {
 };
 
 const gameState = {
-  screen: "title", // "title" | "playing" | "gameover"
+  screen: "title", // "title" | "playing" | "gameover" | "victory"
   level: 1,
+  level2Unlocked: false,
   fragmentsCollected: 0,
   totalFragments: 3,
   artifactsCollected: 0,
@@ -173,7 +174,8 @@ function formatTime(seconds) {
 }
 
 function updateHUD() {
-  hudLevel.textContent = `${gameState.level} — The Sunken Courtyard`;
+  const levelName = gameState.level === 1 ? "The Sunken Courtyard" : "The Obsidian Vault";
+  hudLevel.textContent = `${gameState.level} — ${levelName}`;
   hudArtifacts.textContent = `${gameState.artifactsCollected} / ${gameState.totalArtifacts}`;
   hudScore.textContent = gameState.score;
   hudTimer.textContent = formatTime(gameState.timeRemaining);
@@ -244,6 +246,11 @@ window.addEventListener("keydown", (e) => {
     if (gameState.showMapModal) gameState.hasOpenedMap = true;
   }
   if (e.code === "KeyR" && (gameState.screen === "playing" || gameState.screen === "gameover")) {
+    gameState.screen = "playing";
+    resetLevel();
+  }
+  if ((e.code === "KeyN" || e.code === "Enter") && gameState.screen === "victory" && gameState.level2Unlocked) {
+    gameState.level = 2;
     gameState.screen = "playing";
     resetLevel();
   }
@@ -395,9 +402,11 @@ function update(dt) {
         art.type === "primary" ? "+1000" : "+500"
       );
 
-      if (gameState.artifactsCollected === gameState.totalArtifacts) {
+      if (art.type === "primary") {
         const timeBonus = Math.floor(gameState.timeRemaining) * 20;
         gameState.score += timeBonus;
+        gameState.level2Unlocked = true;
+        gameState.screen = "victory";
         updateHUD();
         spawnCollectionEffect(
           player.x + player.width / 2,
@@ -405,7 +414,6 @@ function update(dt) {
           "#6ee7b7",
           `Time Bonus +${timeBonus}`
         );
-        showDiscovery(`All Artifacts Collected! Time Bonus: +${timeBonus} pts!`);
       } else {
         showDiscovery(`Collected: ${art.name}!`);
       }
@@ -652,6 +660,34 @@ function drawPlayer() {
   ctx.fillRect(eyeX, y + 11, 3, 3);
 }
 
+function drawVictoryScreen() {
+  if (gameState.screen !== "victory") return;
+
+  ctx.fillStyle = "rgba(10, 18, 14, 0.88)";
+  ctx.fillRect(0, 0, GAME_CONFIG.width, GAME_CONFIG.height);
+
+  ctx.fillStyle = "#6ee7b7";
+  ctx.font = "800 38px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(`LEVEL ${gameState.level} COMPLETE!`, GAME_CONFIG.width / 2, GAME_CONFIG.height / 2 - 36);
+
+  ctx.fillStyle = "#e6dfd3";
+  ctx.font = "600 18px system-ui, sans-serif";
+  ctx.fillText(
+    `Score: ${gameState.score}  •  Artifacts: ${gameState.artifactsCollected} / ${gameState.totalArtifacts}`,
+    GAME_CONFIG.width / 2,
+    GAME_CONFIG.height / 2 + 6
+  );
+
+  ctx.fillStyle = "#f4c95d";
+  ctx.font = "700 16px system-ui, sans-serif";
+  ctx.fillText("Level 2 Unlocked: The Obsidian Vault", GAME_CONFIG.width / 2, GAME_CONFIG.height / 2 + 42);
+
+  ctx.fillStyle = "#9cb3a5";
+  ctx.font = "600 14px system-ui, sans-serif";
+  ctx.fillText("Press [N] or [Enter] to Continue", GAME_CONFIG.width / 2, GAME_CONFIG.height / 2 + 74);
+}
+
 function drawGameOverScreen() {
   if (gameState.screen !== "gameover") return;
 
@@ -692,7 +728,7 @@ function render() {
   ctx.fillStyle = "#4f7a5a";
   ctx.fillRect(0, GAME_CONFIG.groundY, GAME_CONFIG.width, 6);
 
-  if (gameState.screen === "playing" || gameState.screen === "gameover") {
+  if (gameState.screen === "playing" || gameState.screen === "gameover" || gameState.screen === "victory") {
     drawClueMarkers();
     drawObstacles();
     drawEnvironmentalSymbols();
@@ -705,6 +741,7 @@ function render() {
     drawDiscoveryBanner();
     drawMapInterpretationModal();
     drawGameOverScreen();
+    drawVictoryScreen();
   }
 }
 

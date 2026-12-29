@@ -1,5 +1,5 @@
 // ==========================================
-// Relic Seeker — Phase 7: Map Fragment Design
+// Relic Seeker — Phase 8: Map Interpretation
 // ==========================================
 
 const canvas = document.getElementById("gameCanvas");
@@ -23,6 +23,8 @@ const gameState = {
   totalArtifacts: 3,
   health: 3,
   elapsed: 0,
+  showMapModal: false,
+  artifactSiteRevealed: false,
   keys: {
     left: false,
     right: false,
@@ -41,7 +43,7 @@ const player = {
   speed: 280,
   jumpForce: -620,
   onGround: true,
-  facing: 1, // 1 = right, -1 = left
+  facing: 1,
 };
 
 // Solid stone platforms & temple obstacles
@@ -52,13 +54,15 @@ const obstacles = [
   { x: 770, y: GAME_CONFIG.groundY - 160, width: 130, height: 22 },
 ];
 
-// Collectible Map Fragments with unique symbols & visual clues
+// Collectible Map Fragments with decoded clues & linked environmental locations
 const mapFragments = [
   {
     id: "sun",
     name: "Sun Fragment",
     symbol: "☀",
     color: "#f4c95d",
+    clue: "Sunstone rests beyond the first mossy ledge.",
+    envMarker: { x: 280, y: GAME_CONFIG.groundY - 56 },
     x: 266,
     y: GAME_CONFIG.groundY - 112,
     width: 28,
@@ -70,6 +74,8 @@ const mapFragments = [
     name: "Compass Fragment",
     symbol: "✦",
     color: "#6ee7b7",
+    clue: "True North points to the high central archway.",
+    envMarker: { x: 470, y: GAME_CONFIG.groundY - 126 },
     x: 456,
     y: GAME_CONFIG.groundY - 182,
     width: 28,
@@ -81,6 +87,8 @@ const mapFragments = [
     name: "Vault Rune",
     symbol: "◈",
     color: "#7dd3fc",
+    clue: "The final seal lies past the East Pillar.",
+    envMarker: { x: 665, y: GAME_CONFIG.groundY - 45 },
     x: 820,
     y: GAME_CONFIG.groundY - 202,
     width: 28,
@@ -88,6 +96,14 @@ const mapFragments = [
     collected: false,
   },
 ];
+
+// Identified Artifact Location (revealed once all 3 fragments are interpreted)
+const artifactLocation = {
+  x: 870,
+  y: GAME_CONFIG.groundY - 52,
+  width: 44,
+  height: 52,
+};
 
 function updateHUD() {
   hudArtifacts.textContent = `${gameState.artifactsCollected} / ${gameState.totalArtifacts}`;
@@ -111,6 +127,8 @@ function resetLevel() {
   player.facing = 1;
 
   gameState.artifactsCollected = 0;
+  gameState.showMapModal = false;
+  gameState.artifactSiteRevealed = false;
   for (const frag of mapFragments) {
     frag.collected = false;
   }
@@ -131,6 +149,9 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "ArrowUp" || e.code === "KeyW" || e.code === "Space") {
     gameState.keys.jump = true;
   }
+  if (e.code === "KeyM" && gameState.screen === "playing") {
+    gameState.showMapModal = !gameState.showMapModal;
+  }
   if (e.code === "KeyR" && gameState.screen === "playing") {
     resetLevel();
   }
@@ -150,6 +171,9 @@ function update(dt) {
 
   const safeDt = Math.min(dt, 0.05);
   gameState.elapsed += safeDt;
+
+  // Pause movement while reading the map interpretation panel
+  if (gameState.showMapModal) return;
 
   // Horizontal movement
   player.vx = 0;
@@ -219,12 +243,16 @@ function update(dt) {
       frag.collected = true;
       gameState.artifactsCollected += 1;
       updateHUD();
+
+      if (gameState.artifactsCollected === gameState.totalArtifacts) {
+        gameState.artifactSiteRevealed = true;
+      }
     }
   }
 }
 
 function drawClueMarkers() {
-  // Subtle carved stone arrows / rune clues guiding the player
+  // Subtle carved stone arrows
   ctx.fillStyle = "rgba(244, 201, 93, 0.25)";
   ctx.font = "600 16px system-ui, sans-serif";
   ctx.textAlign = "center";
@@ -247,6 +275,39 @@ function drawObstacles() {
   }
 }
 
+function drawEnvironmentalSymbols() {
+  // Carved symbols on temple stone that light up when their matching fragment is found
+  for (const frag of mapFragments) {
+    const { x, y } = frag.envMarker;
+    ctx.fillStyle = frag.collected ? frag.color : "rgba(255, 255, 255, 0.14)";
+    ctx.font = "700 15px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(frag.symbol, x, y);
+  }
+  ctx.textBaseline = "alphabetic";
+}
+
+function drawArtifactLocation() {
+  if (!gameState.artifactSiteRevealed) return;
+
+  const pulse = 0.4 + Math.sin(gameState.elapsed * 4) * 0.25;
+  const { x, y, width, height } = artifactLocation;
+
+  // Glowing excavation / altar beacon
+  ctx.fillStyle = `rgba(244, 201, 93, ${pulse * 0.35})`;
+  ctx.fillRect(x - 6, y - 6, width + 12, height + 12);
+
+  ctx.strokeStyle = "#f4c95d";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x, y, width, height);
+
+  ctx.fillStyle = "#f4c95d";
+  ctx.font = "700 11px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("ARTIFACT SITE", x + width / 2, y - 12);
+}
+
 function drawMapFragments() {
   for (let i = 0; i < mapFragments.length; i++) {
     const frag = mapFragments[i];
@@ -255,20 +316,17 @@ function drawMapFragments() {
     const bob = Math.sin(gameState.elapsed * 3.5 + i) * 4;
     const drawY = frag.y + bob;
 
-    // Outer glow
     ctx.fillStyle = "rgba(244, 201, 93, 0.16)";
     ctx.beginPath();
     ctx.arc(frag.x + frag.width / 2, drawY + frag.height / 2, 20, 0, Math.PI * 2);
     ctx.fill();
 
-    // Parchment / Stone tablet
     ctx.fillStyle = "#d9c29c";
     ctx.fillRect(frag.x, drawY, frag.width, frag.height);
     ctx.strokeStyle = "#7a5c38";
     ctx.lineWidth = 2;
     ctx.strokeRect(frag.x, drawY, frag.width, frag.height);
 
-    // Ancient symbol
     ctx.fillStyle = frag.color;
     ctx.font = "700 17px system-ui, sans-serif";
     ctx.textAlign = "center";
@@ -279,24 +337,69 @@ function drawMapFragments() {
 }
 
 function drawFragmentTray() {
-  // Display collected/uncollected fragment slots on the top-left of the screen
-  ctx.fillStyle = "rgba(15, 25, 20, 0.75)";
-  ctx.fillRect(14, 14, 144, 40);
+  ctx.fillStyle = "rgba(15, 25, 20, 0.8)";
+  ctx.fillRect(14, 14, 230, 40);
   ctx.strokeStyle = "#355243";
   ctx.lineWidth = 1.5;
-  ctx.strokeRect(14, 14, 144, 40);
+  ctx.strokeRect(14, 14, 230, 40);
 
   mapFragments.forEach((frag, idx) => {
-    const slotX = 28 + idx * 44;
+    const slotX = 28 + idx * 38;
     const slotY = 34;
 
     ctx.fillStyle = frag.collected ? frag.color : "rgba(255, 255, 255, 0.18)";
     ctx.font = "700 18px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(frag.symbol, slotX + 12, slotY);
+    ctx.fillText(frag.symbol, slotX + 10, slotY);
   });
+
+  ctx.fillStyle = "#9cb3a5";
+  ctx.font = "600 12px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText("[M] Interpret", 150, 34);
   ctx.textBaseline = "alphabetic";
+}
+
+function drawMapInterpretationModal() {
+  if (!gameState.showMapModal) return;
+
+  const boxW = 540;
+  const boxH = 290;
+  const boxX = (GAME_CONFIG.width - boxW) / 2;
+  const boxY = (GAME_CONFIG.height - boxH) / 2;
+
+  ctx.fillStyle = "rgba(10, 18, 14, 0.92)";
+  ctx.fillRect(boxX, boxY, boxW, boxH);
+  ctx.strokeStyle = "#f4c95d";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+  ctx.fillStyle = "#f4c95d";
+  ctx.font = "700 20px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("MAP INTERPRETATION", GAME_CONFIG.width / 2, boxY + 36);
+
+  mapFragments.forEach((frag, idx) => {
+    const rowY = boxY + 84 + idx * 52;
+    ctx.textAlign = "left";
+    ctx.font = "700 20px system-ui, sans-serif";
+    ctx.fillStyle = frag.collected ? frag.color : "rgba(255, 255, 255, 0.2)";
+    ctx.fillText(frag.symbol, boxX + 28, rowY);
+
+    ctx.font = "600 14px system-ui, sans-serif";
+    ctx.fillStyle = frag.collected ? "#e6dfd3" : "#6c7f74";
+    const text = frag.collected ? `${frag.name}: ${frag.clue}` : "??? (Fragment not yet found)";
+    ctx.fillText(text, boxX + 64, rowY - 2);
+  });
+
+  ctx.textAlign = "center";
+  ctx.font = "600 13px system-ui, sans-serif";
+  ctx.fillStyle = gameState.artifactSiteRevealed ? "#6ee7b7" : "#9cb3a5";
+  const footerText = gameState.artifactSiteRevealed
+    ? "All clues decoded! Artifact Site revealed on the far right."
+    : "Collect all 3 fragments to pinpoint the Artifact Site. Press [M] to close.";
+  ctx.fillText(footerText, GAME_CONFIG.width / 2, boxY + boxH - 22);
 }
 
 function drawPlayer() {
@@ -339,9 +442,12 @@ function render() {
   if (gameState.screen === "playing") {
     drawClueMarkers();
     drawObstacles();
+    drawEnvironmentalSymbols();
+    drawArtifactLocation();
     drawMapFragments();
     drawPlayer();
     drawFragmentTray();
+    drawMapInterpretationModal();
   }
 }
 

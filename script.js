@@ -1,11 +1,12 @@
 // ==========================================
-// Relic Seeker — Phase 6: Player Collision
+// Relic Seeker — Phase 7: Map Fragment Design
 // ==========================================
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 const titleScreen = document.getElementById("titleScreen");
 const startButton = document.getElementById("startButton");
+const hudArtifacts = document.getElementById("hud-artifacts");
 
 const GAME_CONFIG = {
   width: canvas.width,
@@ -19,8 +20,9 @@ const gameState = {
   screen: "title", // "title" | "playing"
   level: 1,
   artifactsCollected: 0,
-  totalArtifacts: 1,
+  totalArtifacts: 3,
   health: 3,
+  elapsed: 0,
   keys: {
     left: false,
     right: false,
@@ -50,6 +52,47 @@ const obstacles = [
   { x: 770, y: GAME_CONFIG.groundY - 160, width: 130, height: 22 },
 ];
 
+// Collectible Map Fragments with unique symbols & visual clues
+const mapFragments = [
+  {
+    id: "sun",
+    name: "Sun Fragment",
+    symbol: "☀",
+    color: "#f4c95d",
+    x: 266,
+    y: GAME_CONFIG.groundY - 112,
+    width: 28,
+    height: 28,
+    collected: false,
+  },
+  {
+    id: "compass",
+    name: "Compass Fragment",
+    symbol: "✦",
+    color: "#6ee7b7",
+    x: 456,
+    y: GAME_CONFIG.groundY - 182,
+    width: 28,
+    height: 28,
+    collected: false,
+  },
+  {
+    id: "rune",
+    name: "Vault Rune",
+    symbol: "◈",
+    color: "#7dd3fc",
+    x: 820,
+    y: GAME_CONFIG.groundY - 202,
+    width: 28,
+    height: 28,
+    collected: false,
+  },
+];
+
+function updateHUD() {
+  hudArtifacts.textContent = `${gameState.artifactsCollected} / ${gameState.totalArtifacts}`;
+}
+
 function rectsOverlap(a, b) {
   return (
     a.x < b.x + b.width &&
@@ -59,20 +102,26 @@ function rectsOverlap(a, b) {
   );
 }
 
-function resetPlayer() {
+function resetLevel() {
   player.x = 80;
   player.y = GAME_CONFIG.groundY - player.height;
   player.vx = 0;
   player.vy = 0;
   player.onGround = true;
   player.facing = 1;
+
+  gameState.artifactsCollected = 0;
+  for (const frag of mapFragments) {
+    frag.collected = false;
+  }
+  updateHUD();
 }
 
 // Start Game Button
 startButton.addEventListener("click", () => {
   gameState.screen = "playing";
   titleScreen.classList.add("hidden");
-  resetPlayer();
+  resetLevel();
 });
 
 // Keyboard Controls
@@ -83,7 +132,7 @@ window.addEventListener("keydown", (e) => {
     gameState.keys.jump = true;
   }
   if (e.code === "KeyR" && gameState.screen === "playing") {
-    resetPlayer();
+    resetLevel();
   }
 });
 
@@ -100,6 +149,7 @@ function update(dt) {
   if (gameState.screen !== "playing") return;
 
   const safeDt = Math.min(dt, 0.05);
+  gameState.elapsed += safeDt;
 
   // Horizontal movement
   player.vx = 0;
@@ -123,8 +173,6 @@ function update(dt) {
 
   // 1. Move horizontally & resolve X collisions
   player.x += player.vx * safeDt;
-
-  // Playable horizontal boundaries
   if (player.x < 0) player.x = 0;
   if (player.x + player.width > GAME_CONFIG.width) {
     player.x = GAME_CONFIG.width - player.width;
@@ -132,11 +180,8 @@ function update(dt) {
 
   for (const obs of obstacles) {
     if (rectsOverlap(player, obs)) {
-      if (player.vx > 0) {
-        player.x = obs.x - player.width;
-      } else if (player.vx < 0) {
-        player.x = obs.x + obs.width;
-      }
+      if (player.vx > 0) player.x = obs.x - player.width;
+      else if (player.vx < 0) player.x = obs.x + obs.width;
     }
   }
 
@@ -144,13 +189,11 @@ function update(dt) {
   player.y += player.vy * safeDt;
   player.onGround = false;
 
-  // Playable ceiling boundary
   if (player.y < GAME_CONFIG.ceilingY) {
     player.y = GAME_CONFIG.ceilingY;
     player.vy = 0;
   }
 
-  // Ground boundary
   if (player.y + player.height >= GAME_CONFIG.groundY) {
     player.y = GAME_CONFIG.groundY - player.height;
     player.vy = 0;
@@ -160,57 +203,118 @@ function update(dt) {
   for (const obs of obstacles) {
     if (rectsOverlap(player, obs)) {
       if (player.vy > 0) {
-        // Landing on top of obstacle
         player.y = obs.y - player.height;
         player.vy = 0;
         player.onGround = true;
       } else if (player.vy < 0) {
-        // Hitting underside of obstacle
         player.y = obs.y + obs.height;
         player.vy = 0;
       }
     }
   }
+
+  // 3. Collect Map Fragments
+  for (const frag of mapFragments) {
+    if (!frag.collected && rectsOverlap(player, frag)) {
+      frag.collected = true;
+      gameState.artifactsCollected += 1;
+      updateHUD();
+    }
+  }
+}
+
+function drawClueMarkers() {
+  // Subtle carved stone arrows / rune clues guiding the player
+  ctx.fillStyle = "rgba(244, 201, 93, 0.25)";
+  ctx.font = "600 16px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("➜", 180, GAME_CONFIG.groundY - 18);
+  ctx.fillText("⬈", 365, GAME_CONFIG.groundY - 95);
+  ctx.fillText("⬈", 745, GAME_CONFIG.groundY - 115);
 }
 
 function drawObstacles() {
   for (const obs of obstacles) {
-    // Stone block
     ctx.fillStyle = "#48594e";
     ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
 
-    // Mossy top edge
     ctx.fillStyle = "#5f8c6a";
     ctx.fillRect(obs.x, obs.y, obs.width, 5);
 
-    // Subtle stone border
     ctx.strokeStyle = "#2b3830";
     ctx.lineWidth = 2;
     ctx.strokeRect(obs.x, obs.y, obs.width, obs.height);
   }
 }
 
+function drawMapFragments() {
+  for (let i = 0; i < mapFragments.length; i++) {
+    const frag = mapFragments[i];
+    if (frag.collected) continue;
+
+    const bob = Math.sin(gameState.elapsed * 3.5 + i) * 4;
+    const drawY = frag.y + bob;
+
+    // Outer glow
+    ctx.fillStyle = "rgba(244, 201, 93, 0.16)";
+    ctx.beginPath();
+    ctx.arc(frag.x + frag.width / 2, drawY + frag.height / 2, 20, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Parchment / Stone tablet
+    ctx.fillStyle = "#d9c29c";
+    ctx.fillRect(frag.x, drawY, frag.width, frag.height);
+    ctx.strokeStyle = "#7a5c38";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(frag.x, drawY, frag.width, frag.height);
+
+    // Ancient symbol
+    ctx.fillStyle = frag.color;
+    ctx.font = "700 17px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(frag.symbol, frag.x + frag.width / 2, drawY + frag.height / 2 + 1);
+  }
+  ctx.textBaseline = "alphabetic";
+}
+
+function drawFragmentTray() {
+  // Display collected/uncollected fragment slots on the top-left of the screen
+  ctx.fillStyle = "rgba(15, 25, 20, 0.75)";
+  ctx.fillRect(14, 14, 144, 40);
+  ctx.strokeStyle = "#355243";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(14, 14, 144, 40);
+
+  mapFragments.forEach((frag, idx) => {
+    const slotX = 28 + idx * 44;
+    const slotY = 34;
+
+    ctx.fillStyle = frag.collected ? frag.color : "rgba(255, 255, 255, 0.18)";
+    ctx.font = "700 18px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(frag.symbol, slotX + 12, slotY);
+  });
+  ctx.textBaseline = "alphabetic";
+}
+
 function drawPlayer() {
   const { x, y, width, height, facing } = player;
 
-  // Body (explorer tunic)
   ctx.fillStyle = "#3c7a57";
   ctx.fillRect(x + 4, y + 18, width - 8, height - 18);
 
-  // Scarf / Satchel strap
   ctx.fillStyle = "#d99b38";
   ctx.fillRect(x + 4, y + 20, width - 8, 5);
 
-  // Head
   ctx.fillStyle = "#f2cfa0";
   ctx.fillRect(x + 6, y + 6, width - 12, 14);
 
-  // Explorer Hat
   ctx.fillStyle = "#7a5230";
   ctx.fillRect(x + 2, y + 4, width - 4, 4);
   ctx.fillRect(x + 6, y, width - 12, 5);
 
-  // Eye (shows facing direction)
   ctx.fillStyle = "#1a1a1a";
   const eyeX = facing === 1 ? x + width - 11 : x + 8;
   ctx.fillRect(eyeX, y + 11, 3, 3);
@@ -220,24 +324,24 @@ function drawPlayer() {
 function render() {
   ctx.clearRect(0, 0, GAME_CONFIG.width, GAME_CONFIG.height);
 
-  // Sky / Temple backdrop gradient
   const bgGradient = ctx.createLinearGradient(0, 0, 0, GAME_CONFIG.height);
   bgGradient.addColorStop(0, "#14261f");
   bgGradient.addColorStop(1, "#223b2e");
   ctx.fillStyle = bgGradient;
   ctx.fillRect(0, 0, GAME_CONFIG.width, GAME_CONFIG.height);
 
-  // Ground (ancient stone floor)
   ctx.fillStyle = "#3a4a3f";
   ctx.fillRect(0, GAME_CONFIG.groundY, GAME_CONFIG.width, GAME_CONFIG.height - GAME_CONFIG.groundY);
 
-  // Mossy top trim
   ctx.fillStyle = "#4f7a5a";
   ctx.fillRect(0, GAME_CONFIG.groundY, GAME_CONFIG.width, 6);
 
   if (gameState.screen === "playing") {
+    drawClueMarkers();
     drawObstacles();
+    drawMapFragments();
     drawPlayer();
+    drawFragmentTray();
   }
 }
 

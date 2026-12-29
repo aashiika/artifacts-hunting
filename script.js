@@ -1,5 +1,5 @@
 // ==========================================
-// Relic Seeker — Phase 9: Artifact Placement
+// Relic Seeker — Phase 10: Artifact Collection
 // ==========================================
 
 const canvas = document.getElementById("gameCanvas");
@@ -19,8 +19,10 @@ const GAME_CONFIG = {
 const gameState = {
   screen: "title", // "title" | "playing"
   level: 1,
+  fragmentsCollected: 0,
+  totalFragments: 3,
   artifactsCollected: 0,
-  totalArtifacts: 3,
+  totalArtifacts: 2,
   health: 3,
   elapsed: 0,
   showMapModal: false,
@@ -52,11 +54,11 @@ const player = {
 const obstacles = [
   { x: 220, y: GAME_CONFIG.groundY - 70, width: 120, height: 22 },
   { x: 400, y: GAME_CONFIG.groundY - 140, width: 140, height: 22 },
-  { x: 610, y: GAME_CONFIG.groundY - 90, width: 110, height: 90 }, // Solid stone pillar
+  { x: 610, y: GAME_CONFIG.groundY - 90, width: 110, height: 90 },
   { x: 770, y: GAME_CONFIG.groundY - 160, width: 130, height: 22 },
 ];
 
-// Collectible Map Fragments with decoded clues & linked environmental locations
+// Collectible Map Fragments
 const mapFragments = [
   {
     id: "sun",
@@ -99,31 +101,63 @@ const mapFragments = [
   },
 ];
 
-// Hidden & Revealed Artifacts in the environment
+// Hidden & Revealed Artifacts
 const hiddenArtifacts = [
   {
     id: "sunstone-relic",
     name: "Sunstone Relic",
     type: "primary",
+    color: "#f4c95d",
     x: 874,
     y: GAME_CONFIG.groundY - 46,
     width: 36,
     height: 46,
-    revealed: false, // Revealed once all 3 map fragments are collected
+    revealed: false,
     discovered: false,
   },
   {
     id: "jade-idol",
     name: "Jade Idol",
     type: "bonus",
+    color: "#34d399",
     x: 560,
     y: GAME_CONFIG.groundY - 38,
     width: 30,
     height: 38,
-    revealed: true, // Hidden in plain sight near the pillar base
+    revealed: true,
     discovered: false,
   },
 ];
+
+// Visual feedback particles & floating text
+const particles = [];
+const floatingTexts = [];
+
+function spawnCollectionEffect(x, y, color, label) {
+  for (let i = 0; i < 16; i++) {
+    const angle = (Math.PI * 2 * i) / 16;
+    const speed = 60 + Math.random() * 120;
+    particles.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 40,
+      size: 3 + Math.random() * 3,
+      color,
+      life: 0.7,
+      maxLife: 0.7,
+    });
+  }
+
+  floatingTexts.push({
+    x,
+    y: y - 10,
+    text: label,
+    color,
+    life: 1.1,
+    maxLife: 1.1,
+  });
+}
 
 function updateHUD() {
   hudArtifacts.textContent = `${gameState.artifactsCollected} / ${gameState.totalArtifacts}`;
@@ -140,7 +174,7 @@ function rectsOverlap(a, b) {
 
 function showDiscovery(text) {
   gameState.discoveryMessage = text;
-  gameState.discoveryTimer = 3.0;
+  gameState.discoveryTimer = 3.2;
 }
 
 function resetLevel() {
@@ -151,11 +185,14 @@ function resetLevel() {
   player.onGround = true;
   player.facing = 1;
 
+  gameState.fragmentsCollected = 0;
   gameState.artifactsCollected = 0;
   gameState.showMapModal = false;
   gameState.artifactSiteRevealed = false;
   gameState.discoveryMessage = "";
   gameState.discoveryTimer = 0;
+  particles.length = 0;
+  floatingTexts.length = 0;
 
   for (const frag of mapFragments) {
     frag.collected = false;
@@ -209,6 +246,24 @@ function update(dt) {
     if (gameState.discoveryTimer <= 0) {
       gameState.discoveryMessage = "";
     }
+  }
+
+  // Update particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * safeDt;
+    p.y += p.vy * safeDt;
+    p.vy += 260 * safeDt;
+    p.life -= safeDt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  // Update floating texts
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const ft = floatingTexts[i];
+    ft.y -= 36 * safeDt;
+    ft.life -= safeDt;
+    if (ft.life <= 0) floatingTexts.splice(i, 1);
   }
 
   if (gameState.showMapModal) return;
@@ -279,10 +334,10 @@ function update(dt) {
   for (const frag of mapFragments) {
     if (!frag.collected && rectsOverlap(player, frag)) {
       frag.collected = true;
-      gameState.artifactsCollected += 1;
-      updateHUD();
+      gameState.fragmentsCollected += 1;
+      spawnCollectionEffect(frag.x + frag.width / 2, frag.y + frag.height / 2, frag.color, frag.symbol);
 
-      if (gameState.artifactsCollected === gameState.totalArtifacts) {
+      if (gameState.fragmentsCollected === gameState.totalFragments) {
         gameState.artifactSiteRevealed = true;
         hiddenArtifacts[0].revealed = true;
         showDiscovery("All clues found! The Sunstone Relic is revealed!");
@@ -290,11 +345,19 @@ function update(dt) {
     }
   }
 
-  // 4. Discover Hidden Artifacts
+  // 4. Collect Discovered Artifacts
   for (const art of hiddenArtifacts) {
     if (art.revealed && !art.discovered && rectsOverlap(player, art)) {
       art.discovered = true;
-      showDiscovery(`Discovered: ${art.name}!`);
+      gameState.artifactsCollected += 1;
+      updateHUD();
+      spawnCollectionEffect(art.x + art.width / 2, art.y + art.height / 2, art.color, "+1 Artifact");
+
+      if (gameState.artifactsCollected === gameState.totalArtifacts) {
+        showDiscovery("All Artifacts Collected! Level Complete!");
+      } else {
+        showDiscovery(`Collected: ${art.name}!`);
+      }
     }
   }
 }
@@ -341,7 +404,6 @@ function drawHiddenArtifacts() {
     const pulse = 0.45 + Math.sin(gameState.elapsed * 4) * 0.25;
     const { x, y, width, height, type } = art;
 
-    // Aura
     ctx.fillStyle = type === "primary"
       ? `rgba(244, 201, 93, ${pulse * 0.4})`
       : `rgba(110, 231, 183, ${pulse * 0.35})`;
@@ -349,19 +411,16 @@ function drawHiddenArtifacts() {
     ctx.arc(x + width / 2, y + height / 2, 26, 0, Math.PI * 2);
     ctx.fill();
 
-    // Stone pedestal
     ctx.fillStyle = "#5a685e";
     ctx.fillRect(x + 2, y + height - 10, width - 4, 10);
 
     if (type === "primary") {
-      // Sunstone Relic (golden chalice/crown)
       ctx.fillStyle = "#f4c95d";
       ctx.fillRect(x + 8, y + 10, width - 16, height - 20);
       ctx.fillRect(x + 4, y + 6, width - 8, 8);
       ctx.fillStyle = "#fff3c4";
       ctx.fillRect(x + width / 2 - 3, y + 12, 6, 6);
     } else {
-      // Jade Idol (emerald statue)
       ctx.fillStyle = "#34d399";
       ctx.fillRect(x + 6, y + 8, width - 12, height - 18);
       ctx.fillStyle = "#a7f3d0";
@@ -396,6 +455,24 @@ function drawMapFragments() {
     ctx.fillText(frag.symbol, frag.x + frag.width / 2, drawY + frag.height / 2 + 1);
   }
   ctx.textBaseline = "alphabetic";
+}
+
+function drawEffects() {
+  for (const p of particles) {
+    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x, p.y, p.size, p.size);
+  }
+  ctx.globalAlpha = 1;
+
+  for (const ft of floatingTexts) {
+    ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+    ctx.fillStyle = ft.color;
+    ctx.font = "700 14px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(ft.text, ft.x, ft.y);
+  }
+  ctx.globalAlpha = 1;
 }
 
 function drawFragmentTray() {
@@ -523,6 +600,7 @@ function render() {
     drawHiddenArtifacts();
     drawMapFragments();
     drawPlayer();
+    drawEffects();
     drawFragmentTray();
     drawDiscoveryBanner();
     drawMapInterpretationModal();

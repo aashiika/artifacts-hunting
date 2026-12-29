@@ -11,6 +11,7 @@ const hudScore = document.getElementById("hud-score");
 const hudTimer = document.getElementById("hud-timer");
 const hudLevel = document.getElementById("hud-level");
 const hudHealth = document.getElementById("hud-health");
+const hudResources = document.getElementById("hud-resources");
 
 const GAME_CONFIG = {
   width: canvas.width,
@@ -31,6 +32,8 @@ const gameState = {
   totalArtifacts: 2,
   score: 0,
   health: 3,
+  resources: 3,
+  maxResources: 3,
   elapsed: 0,
   timeRemaining: 60,
   showMapModal: false,
@@ -298,6 +301,7 @@ function updateHUD() {
   hudArtifacts.textContent = `${gameState.artifactsCollected} / ${gameState.totalArtifacts}`;
   hudScore.textContent = gameState.score;
   hudHealth.textContent = gameState.health;
+  hudResources.textContent = `${gameState.resources} / ${gameState.maxResources}`;
   hudTimer.textContent = formatTime(gameState.timeRemaining);
   hudTimer.style.color = gameState.timeRemaining <= 10 ? "#f87171" : "#f4c95d";
 }
@@ -316,6 +320,21 @@ function showDiscovery(text) {
   gameState.discoveryTimer = 3.2;
 }
 
+function addResource(amount) {
+  gameState.resources = Math.min(gameState.maxResources, gameState.resources + amount);
+  updateHUD();
+}
+
+function useResource() {
+  if (gameState.resources <= 0) {
+    showDiscovery("No flares remaining!");
+    return;
+  }
+  gameState.resources -= 1;
+  updateHUD();
+  spawnCollectionEffect(player.x + player.width / 2, player.y + player.height / 2, "#fbbf24", "Flare!");
+}
+
 function resetLevel() {
   loadLevel(gameState.level);
   player.x = 80;
@@ -330,6 +349,7 @@ function resetLevel() {
   if (gameState.level === 1) {
     gameState.score = 0;
     gameState.health = 3;
+    gameState.resources = gameState.maxResources;
   }
   gameState.elapsed = 0;
   gameState.timeRemaining = GAME_CONFIG.levelTimeLimit;
@@ -361,6 +381,9 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyM" && gameState.screen === "playing") {
     gameState.showMapModal = !gameState.showMapModal;
     if (gameState.showMapModal) gameState.hasOpenedMap = true;
+  }
+  if (e.code === "KeyF" && gameState.screen === "playing" && !gameState.showMapModal) {
+    useResource();
   }
   if (e.code === "KeyR" && (gameState.screen === "playing" || gameState.screen === "gameover")) {
     gameState.screen = "playing";
@@ -538,6 +561,7 @@ function update(dt) {
       art.discovered = true;
       gameState.artifactsCollected += 1;
       gameState.score += art.type === "primary" ? 1000 : 500;
+      addResource(1); // Refill 1 flare on artifact discovery (capped at maxResources)
       updateHUD();
       spawnCollectionEffect(
         art.x + art.width / 2,
